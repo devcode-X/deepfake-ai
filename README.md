@@ -24,3 +24,9 @@ The service returns **INCONCLUSIVE** if fewer than two scores are available, the
 
 The offline tests cover disagreement, missing evidence, malformed input, size limits, missing faces and provider connection errors. They do not measure accuracy. Before changing the thresholds, evaluate on consented, labeled data from multiple sources and report coverage and errors separately by source.
 
+
+## CPU inference API
+
+Run `python -m pip install -r backend/requirements.txt onnxruntime==1.32.0`, then `python -m uvicorn backend.cpu:app --host 127.0.0.1`. Use POST /predict with multipart field file. GET /health verifies the model checksum. Run `python -m pytest tests/test_cpu.py` with pytest and httpx installed.
+
+The CPU service runs face detection and the bundled quantized ViT on the server without provider credentials. Images are bounded to 5 MiB and 4 MP. Use a request size limit at the ingress as well. The Python ensemble remains available separately. The smoke test checks execution and normalized scores, not accuracy.
