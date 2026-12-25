@@ -1,0 +1,6 @@
+Deepfake vs real image detection by dima806, Apache 2.0 (APACHE-2.0.txt).
+https://huggingface.co/dima806/deepfake_vs_real_image_detection
+Quantized model distributed unchanged from onnx-community, revision 27f622aab35163c439f6b93722e6bba0711fd6ad
+https://huggingface.co/onnx-community/deepfake_vs_real_image_detection-ONNX
+model_quantized.onnx renamed to model.onnx.
+ONNX Runtime Web 1.22.0 by Microsoft. See ORT-LICENSE.txt and ThirdPartyNotices.txt.

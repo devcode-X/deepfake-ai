@@ -2,6 +2,8 @@
 
 A FastAPI and Streamlit tool for comparing face-image classifier scores with a vision-language model's judgment. OpenCV locates the face. The service sends derived face imagery to remote Hugging Face models and returns individual scores, preprocessing information and review reasons.
 
+[Open the free browser edition](https://devcode-x.github.io/deepfake-ai/) for local inference with one quantized model. It downloads about 99 MB and uses a center crop. The full Python pipeline below runs separately.
+
 ## Run
 
 Use Python 3.12 in an activated virtual environment from this directory.
@@ -21,3 +23,4 @@ POST /predict accepts a static JPEG, PNG or WebP up to 10 MiB and 16 megapixels.
 The service returns **INCONCLUSIVE** if fewer than two scores are available, the range is at least 0.40, the mean is within 0.10 of 0.50, the judge disagrees with the mean, or judge confidence falls below 0.70. These thresholds are heuristics. Self-reported confidence is uncalibrated. Neither REAL nor FAKE establishes authenticity.
 
 The offline tests cover disagreement, missing evidence, malformed input, size limits, missing faces and provider connection errors. They do not measure accuracy. Before changing the thresholds, evaluate on consented, labeled data from multiple sources and report coverage and errors separately by source.
+
