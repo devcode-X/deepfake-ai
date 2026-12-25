@@ -1,8 +1,19 @@
 # Deepfake AI · image evidence review
 
-A FastAPI and Streamlit tool for comparing face-image classifier scores with a vision-language model's judgment. OpenCV locates the face. The service sends derived face imagery to remote Hugging Face models and returns individual scores, preprocessing information and review reasons.
+[Open Deepfake AI](https://devcode-x.github.io/deepfake-ai/) · [Render app](https://devcodex-ai.onrender.com/#image) · [API health](https://devcodex-ai.onrender.com/health)
 
-[Open the free browser edition](https://devcode-x.github.io/deepfake-ai/) for local inference with one quantized model. It downloads about 99 MB and uses a center crop. The full Python pipeline below runs separately.
+Choose a portrait you have permission to analyze. Both modes use the same [quantized vision transformer](docs/NOTICE.txt). They can produce different scores because they crop the image differently.
+
+| Mode | Processing | Limits |
+| --- | --- | --- |
+| On device (default) | Downloads about 99 MB once and processes a center crop locally | 10 MiB, 16 MP |
+| Render AI | Sends the original file after consent and **Send & analyze**. OpenCV selects the largest face. | 5 MiB, 4 MP |
+
+The [shared CPU gateway](https://github.com/devcode-X/AI-STUDY-ASSISTANT/blob/main/gateway.py) accepts a multipart `file` at `https://devcodex-ai.onrender.com/predict`. The free instance may take a minute to wake up or return 429 while busy. Scores cannot establish authenticity. A missing face or unreadable image returns 400.
+
+## Separate Python ensemble
+
+The original FastAPI and Streamlit tool sends derived face imagery to Hugging Face models for multi-model review. It runs separately from the public site.
 
 ## Run
 
