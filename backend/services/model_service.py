@@ -7,6 +7,7 @@ from pathlib import Path
 from threading import Lock
 
 from dotenv import load_dotenv
+from backend.utils.image_utils import NoFaceDetectedError
 
 from backend.schemas.response import (
     EnsembleResultEntry,
@@ -22,7 +23,7 @@ from backend.scripts.ensemble_vlm_judge import (
 )
 
 ENV_PATH = Path(__file__).resolve().parents[1] / ".env"
-load_dotenv(ENV_PATH, override=True)
+load_dotenv(ENV_PATH, override=False)
 
 DEFAULT_CLASSIFIER_URLS = [
     "https://router.huggingface.co/hf-inference/models/prithivMLmods/deepfake-detector-model-v1",
@@ -130,6 +131,26 @@ def _normalize_vlm_label(raw_label: str) -> str:
     )
 
 
+def review_reasons(results, label, confidence):
+    """Conservative review heuristics, not a calibrated probability."""
+    scores = [float(row["fake_probability"]) for row in results
+              if row.get("status") == "ok" and row.get("fake_probability") is not None]
+    reasons = []
+    if len(scores) < 2:
+        reasons.append("Fewer than two classifiers returned scores.")
+    if scores:
+        mean = sum(scores) / len(scores)
+        if max(scores) - min(scores) >= 0.40:
+            reasons.append("Classifier scores differ by at least 40 percentage points.")
+        if abs(mean - 0.5) < 0.10:
+            reasons.append("Average score is near the decision boundary.")
+        elif (mean > 0.5) != (label == "FAKE"):
+            reasons.append("The judge and classifier average disagree.")
+    if confidence < 0.70:
+        reasons.append("Judge confidence is below 70%.")
+    return reasons
+
+
 def predict(image_bytes: bytes) -> PredictionResponse:
     """Run the full ensemble + VLM workflow and return an API response."""
     config = load_model()
@@ -142,6 +163,8 @@ def predict(image_bytes: bytes) -> PredictionResponse:
             classifier_timeout=int(config["classifier_timeout"]),
             vlm_timeout=int(config["vlm_timeout"]),
         )
+    except NoFaceDetectedError:
+        raise
     except FileNotFoundError as exc:
         raise ModelServiceError(
             f"Local preprocessing dependency is missing: {exc}",
@@ -173,8 +196,11 @@ def predict(image_bytes: bytes) -> PredictionResponse:
     confidence = round(float(final_judgment.get("confidence", 0.0)), 6)
     label = _normalize_vlm_label(str(final_judgment.get("classification", "")))
 
+    reasons = review_reasons(ensemble_results, label, confidence)
     return PredictionResponse(
-        label=label,
+        label="INCONCLUSIVE" if reasons else label,
+        judge_label=label,
+        review_reasons=reasons,
         confidence=confidence,
         all_scores=all_scores,
         model=str(pipeline_result["vlm_model"]),

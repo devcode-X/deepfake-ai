@@ -24,7 +24,7 @@ ALLOWED_CONTENT_TYPES = {
     "/predict",
     response_model=PredictionResponse,
     tags=["Prediction"],
-    summary="Classify an uploaded image as REAL or FAKE",
+    summary="Assess an image and flag inconclusive results",
     responses={
         400: {"description": "Invalid file type or corrupt image"},
         500: {"description": "Backend configuration error"},
@@ -45,13 +45,15 @@ async def predict_endpoint(file: UploadFile = File(...)) -> PredictionResponse:
         )
 
     try:
-        image_bytes = await file.read()
+        image_bytes = await file.read(10 * 1024 * 1024 + 1)
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Failed to read the uploaded file: {exc}",
         ) from exc
 
+    if len(image_bytes) > 10 * 1024 * 1024:
+        raise HTTPException(413, "Image exceeds 10 MiB.")
     if not image_bytes:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -59,7 +61,7 @@ async def predict_endpoint(file: UploadFile = File(...)) -> PredictionResponse:
         )
 
     try:
-        validate_image_bytes(image_bytes)
+        await run_in_threadpool(validate_image_bytes, image_bytes)
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -81,5 +83,5 @@ async def predict_endpoint(file: UploadFile = File(...)) -> PredictionResponse:
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Unexpected inference error: {exc}",
+            detail="Inference failed.",
         ) from exc

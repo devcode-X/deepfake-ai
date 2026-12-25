@@ -1,78 +1,23 @@
-# 🕵️ DeepFake Detector — Real-Time Face Authenticity Classifier via HuggingFace + FastAPI
+# Deepfake AI · image evidence review
 
-> Upload any image → the system detects faces, crops them precisely, and classifies **REAL vs FAKE** using a fine-tuned deepfake detection model served via HuggingFace Inference API.
+A FastAPI and Streamlit tool for comparing face-image classifier scores with a vision-language model's judgment. OpenCV locates the face. The service sends derived face imagery to remote Hugging Face models and returns individual scores, preprocessing information and review reasons.
 
-![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
-![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
-![OpenCV](https://img.shields.io/badge/OpenCV-Face_Detection-5C3EE8?style=flat-square)
-![HuggingFace](https://img.shields.io/badge/HuggingFace-Inference_API-FFD21E?style=flat-square)
+## Run
 
----
+Use Python 3.12 in an activated virtual environment from this directory.
 
-## 🎯 Overview
-
-DeepFake Detector is a full-stack AI app with a **FastAPI backend** and **Streamlit frontend**. Before calling the model, it locally detects and crops the largest face using OpenCV (with margin padding), resizes to `224×224`, then forwards the face crop to `prithivMLmods/deepfake-detector-model-v1` on HuggingFace for classification.
-
----
-
-## ✨ Features
-
-- 👤 **Local Face Detection** — OpenCV Haar cascade detects largest face before API call
-- ✂️ **Smart Face Cropping** — crops with margin, resizes to model-expected `224×224`
-- 🤖 **HuggingFace Inference** — lightweight, no GPU needed on local machine
-- ⚡ **FastAPI Backend** — async endpoints with full validation
-- 🖼️ **Streamlit UI** — drag-and-drop image upload with confidence score display
-
----
-
-## 🛠️ Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Backend | FastAPI + Uvicorn |
-| Frontend | Streamlit |
-| Face Detection | OpenCV (Haar Cascade) |
-| Model | prithivMLmods/deepfake-detector-model-v1 (HuggingFace) |
-| Language | Python 3.10+ |
-
----
-
-## 🚀 Quick Start
-
-```bash
-git clone https://github.com/devcode-X/deepfake-ai
-cd deepfake-ai
-
-# Create virtual environment
-python -m venv venv
-.\venv\Scripts\activate   # Windows
-# source venv/bin/activate  # Linux/Mac
-
-pip install -r requirements.txt
-
-# Set environment variable
-set HF_TOKEN=your_huggingface_token_here
-
-# Run backend
-.\venv\Scripts\python -m uvicorn backend.main:app --reload --port 8000
-
-# Run frontend (new terminal)
-.\venv\Scripts\python -m streamlit run frontend/app.py
+```sh
+python -m pip install -r requirements-local.txt
+python -m pytest tests -q
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Then open `http://localhost:8501` and upload an image.
+In another terminal with the same environment run `python -m streamlit run frontend/app.py --server.address 127.0.0.1`. Set `HF_TOKEN` on the backend and restart before inference. See `backend/.env.example` for model options. GET /health checks local configuration only. Model availability, billing and permissions depend on the provider. Run this service privately.
 
----
+## Interpreting results
 
-## 📁 Structure
+POST /predict accepts a static JPEG, PNG or WebP up to 10 MiB and 16 megapixels. Only use images you have permission to share with the provider. The response includes `judge_label`, `review_reasons` and a final `label`.
 
-```
-deepfake-ai/
-├── backend/
-│   └── main.py          # FastAPI app, face detection, HF API call
-├── frontend/
-│   └── app.py           # Streamlit UI
-├── requirements.txt
-└── README.md
-```
+The service returns **INCONCLUSIVE** if fewer than two scores are available, the range is at least 0.40, the mean is within 0.10 of 0.50, the judge disagrees with the mean, or judge confidence falls below 0.70. These thresholds are heuristics. Self-reported confidence is uncalibrated. Neither REAL nor FAKE establishes authenticity.
+
+The offline tests cover disagreement, missing evidence, malformed input, size limits, missing faces and provider connection errors. They do not measure accuracy. Before changing the thresholds, evaluate on consented, labeled data from multiple sources and report coverage and errors separately by source.

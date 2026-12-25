@@ -36,6 +36,10 @@ def validate_image_bytes(data: bytes) -> Image.Image:
 
     try:
         probe = Image.open(BytesIO(data))
+        if probe.format not in {"JPEG", "PNG", "WEBP"} or getattr(probe, "is_animated", False):
+            raise ValueError("Use a static JPEG, PNG or WebP.")
+        if probe.width * probe.height > 16_000_000:
+            raise ValueError("Maximum image size is 16 megapixels.")
         probe.verify()
         image = Image.open(BytesIO(data)).convert("RGB")
         image.load()

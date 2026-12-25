@@ -4,5 +4,5 @@ python-multipart
 Pillow
 python-dotenv
 requests
-opencv-python-headless
+opencv-python-headless>=4.10,<5
 numpy

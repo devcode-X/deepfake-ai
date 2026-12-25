@@ -52,7 +52,9 @@ class PreprocessingResponse(BaseModel):
 class PredictionResponse(BaseModel):
     """Structured response for the ensemble deepfake pipeline."""
 
-    label: str = Field(..., description="Final REAL or FAKE label from the VLM judge.")
+    label: str = Field(..., description="REAL, FAKE or INCONCLUSIVE")
+    judge_label: str
+    review_reasons: list[str]
     confidence: float = Field(
         ...,
         ge=0.0,

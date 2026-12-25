@@ -22,14 +22,19 @@ def render_result_card(result: dict[str, Any]) -> None:
     st.subheader("Analysis Result")
     st.caption(f"Final judge model: `{model}`")
 
-    if label == "REAL":
+    st.caption("Model estimates can be wrong. Verify the source before drawing conclusions.")
+    if label == "INCONCLUSIVE":
+        st.warning("Inconclusive · manual review recommended")
+        for reason in result.get("review_reasons", []):
+            st.text(reason)
+    elif label == "REAL":
         st.success("\u2705 This image appears to be REAL")
     elif label == "FAKE":
         st.error("\u26A0\uFE0F This image appears to be a DEEPFAKE")
     else:
         st.warning(f"Unexpected model label: {label}")
 
-    st.progress(min(max(confidence, 0.0), 1.0), text=f"{confidence * 100:.1f}% confidence")
+    st.progress(min(max(confidence, 0.0), 1.0), text=f"Judge: {result.get('judge_label', label)} · {confidence * 100:.1f}% self-reported confidence")
 
     if justification:
         st.markdown("**Reasoning**")

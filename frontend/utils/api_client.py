@@ -7,7 +7,7 @@ import requests
 
 # Allow overriding via env-var; default to localhost.
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000").rstrip("/")
-TIMEOUT_SECONDS = 45
+TIMEOUT_SECONDS = 300
 HEALTH_TIMEOUT_SECONDS = 5
 
 
@@ -52,11 +52,11 @@ def predict(image_bytes: bytes, filename: str) -> dict[str, Any]:
             timeout=TIMEOUT_SECONDS,
         )
     except requests.Timeout as exc:
-        raise BackendTimeoutError(
+        raise BackendTimeoutError(504,
             f"The backend request timed out after {TIMEOUT_SECONDS} seconds."
         ) from exc
     except requests.ConnectionError as exc:
-        raise BackendConnectionError(
+        raise BackendConnectionError(503,
             f"Could not connect to the backend at {BACKEND_URL}."
         ) from exc
 

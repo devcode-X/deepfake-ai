@@ -120,7 +120,7 @@ with st.sidebar:
 
     st.markdown("### Backend Status")
     if health_check():
-        st.success("Backend is reachable at `:8000`.")
+        st.success("Backend reachable. Inference requires a configured HF_TOKEN.")
     else:
         st.error(
             "Backend is offline. Start `venv\\Scripts\\python -m uvicorn backend.main:app --reload --port 8000`."
@@ -148,7 +148,8 @@ with main_column:
     if uploaded_file is not None:
         render_image_preview(uploaded_file, max_width=400)
 
-    analyze_clicked = st.button("Analyze Image", use_container_width=True)
+    consent = st.checkbox("I have permission to send face imagery to Hugging Face for analysis.")
+    analyze_clicked = st.button("Analyze Image", disabled=not consent, use_container_width=True)
 
     if analyze_clicked and uploaded_file is None:
         st.warning("Upload an image before starting the analysis.")
